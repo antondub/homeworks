@@ -213,14 +213,14 @@
      fill="#241c16"
      id="text14">котёл</text>
   <path
-     d="m 178,220 h 117.61379 m 15.53583,0 H 362 V 62 h 267 v 90"
+     d="m 178,220 H 362 V 62 h 267 v 90"
      fill="none"
      stroke="#c45c12"
      stroke-width="2.4"
      id="path15"
      sodipodi:nodetypes="ccccccc" />
   <g
-     transform="matrix(-1,0,0,1,262,260)"
+     transform="matrix(-1,0,0,1,262,278)"
      id="g15">
     <circle
        r="14"
@@ -236,6 +236,7 @@
        id="polygon15"
        style="fill:#2a6f9b" />
   </g>
+  <text x="232" y="306" font-family="Liberation Sans, DejaVu Sans, sans-serif" font-size="11px" fill="#2a6f9b">насос</text>
   <polygon
      points="629,152 624,142 634,142"
      fill="#c45c12"
@@ -243,55 +244,17 @@
   <polygon
      points="629,152 624,142 634,142 "
      fill="#c45c12"
-     id="polygon16-1"
+     opacity="0" id="polygon16-1"
      transform="matrix(1,0,0,-1,-325.99131,313.49497)" />
-  <text
-     x="230.21626"
-     y="241.81056"
-     font-family="'Liberation Sans', 'DejaVu Sans', sans-serif"
-     font-size="11px"
-     fill="#c45c12"
-     id="text16">насос котла</text>
-  <g
-     transform="matrix(-1,0,0,1,607.58929,350.3683)"
-     id="g15-6">
-    <circle
-       r="14"
-       fill="#d9d1c4"
-       stroke="#2a241e"
-       stroke-width="1.5"
-       id="circle15-7"
-       cx="0"
-       cy="0" />
-    <polygon
-       points="10,0 -6,7 -6,-7 "
-       fill="#c45c12"
-       id="polygon15-5" />
-  </g>
-  <text
-     x="602.21088"
-     y="373.57986"
-     font-family="'Liberation Sans', 'DejaVu Sans', sans-serif"
-     font-size="11px"
-     fill="#c45c12"
-     id="text16-3"><tspan
-       sodipodi:role="line"
-       id="tspan26"
-       x="602.21088"
-       y="373.57986">насос</tspan><tspan
-       sodipodi:role="line"
-       id="tspan27"
-       x="602.21088"
-       y="387.32986">накопителя</tspan></text>
   <path
-     d="m 625,328 v 22 h -3.25132 m -28.11683,0 H 362 v -90 h -50.39547 m -16.37452,0 h -19.35909 m -27.87233,0 H 178"
+     d="m 625,328 v 22 H 362 v -100 H 314"
      fill="none"
      stroke="#2a6f9b"
      stroke-width="2.4"
      id="path17"
      sodipodi:nodetypes="ccccccccccc" />
   <polygon
-     points="188,255 188,265 178,260 "
+     points="188,273 188,283 178,278 "
      fill="#2a6f9b"
      id="polygon17"
      transform="translate(-2)" />
@@ -352,7 +315,8 @@
        id="polygon19" />
   </g>
   <g
-     id="g2">
+     id="g2"
+     opacity="0">
     <circle
        r="6.8541493"
        fill="#d9d1c4"
@@ -377,6 +341,7 @@
   </g>
   <g
      id="g2-1"
+     opacity="0"
      transform="rotate(90,358.50299,-83.124004)">
     <circle
        r="6.8541493"
@@ -525,23 +490,23 @@
      font-family="Liberation Sans, DejaVu Sans, sans-serif"
      font-size="12"
      fill="#6b6258"
-     id="text26">Верх: подача котла + ГВС. Средняя: два тройника — обратка котла, обратка ГВС, подача ТП. Низ: только обратка ТП.</text>
+     id="text26">Термостат на тройнике подачи: обратка накопителя через него в насос и в котёл. Верх: подача котла + ГВС. Средняя: два тройника — обратка котла, обратка ГВС, подача ТП. Низ: только обратка ТП.</text>
   <rect
-     style="font-variation-settings:normal;opacity:1;vector-effect:none;fill:#c5dcea;fill-opacity:1;fill-rule:evenodd;stroke:#2a241e;stroke-width:1.8;stroke-linecap:butt;stroke-linejoin:miter;stroke-miterlimit:4;stroke-dasharray:none;stroke-dashoffset:0;stroke-opacity:1;-inkscape-stroke:none;stop-color:#000000;stop-opacity:1"
-     id="rect26"
+     style="font-variation-settings:normal;opacity:0;vector-effect:none;fill:#c5dcea;fill-opacity:1;fill-rule:evenodd;stroke:#2a241e;stroke-width:1.8;stroke-linecap:butt;stroke-linejoin:miter;stroke-miterlimit:4;stroke-dasharray:none;stroke-dashoffset:0;stroke-opacity:1;-inkscape-stroke:none;stop-color:#000000;stop-opacity:1"
+     id="rect26" opacity="0"
      width="16.135792"
      height="65.004189"
      x="294.9408"
      y="211.60939"
      rx="6" />
   <path
-     style="fill:none;stroke:#c45c12;stroke-width:2.4;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1;font-variation-settings:normal;opacity:1;vector-effect:none;fill-opacity:1;stroke-miterlimit:4;stroke-dasharray:none;stroke-dashoffset:0;-inkscape-stroke:none;stop-color:#000000;stop-opacity:1"
+     style="display:none"
      d="m 303.00869,205.86408 v 6.03086"
-     id="path1" />
+id="path1" />
   <path
-     style="font-variation-settings:normal;vector-effect:none;fill:none;fill-opacity:1;stroke:#c45c12;stroke-width:2.4;stroke-linecap:butt;stroke-linejoin:miter;stroke-miterlimit:4;stroke-dasharray:none;stroke-dashoffset:0;stroke-opacity:1;-inkscape-stroke:none;stop-color:#000000"
+     style="display:none"
      d="m 303.00869,171 v 6.03086"
-     id="path1-2" />
+id="path1-2" />
   <polygon
      points="629,152 624,142 634,142 "
      fill="#c45c12"
@@ -584,17 +549,17 @@
   <polygon
      points="629,152 624,142 634,142 "
      fill="#c45c12"
-     id="polygon16-1-7"
+id="polygon16-1-7"
      transform="matrix(0.77180545,0,0,0.77180545,-182.46563,208.34644)"
-     style="font-variation-settings:normal;opacity:1;vector-effect:none;fill:#2a6f9b;fill-opacity:1;stroke:none;stroke-width:3.1096;stroke-linecap:butt;stroke-linejoin:miter;stroke-miterlimit:4;stroke-dasharray:none;stroke-dashoffset:0;stroke-opacity:1;-inkscape-stroke:none;stop-color:#000000;stop-opacity:1" />
+     style="display:none" />
   <path
-     style="font-variation-settings:normal;vector-effect:none;fill:none;fill-opacity:1;stroke:#2a6f9b;stroke-width:2.4;stroke-linecap:butt;stroke-linejoin:miter;stroke-miterlimit:4;stroke-dasharray:none;stroke-dashoffset:0;stroke-opacity:1;-inkscape-stroke:none;stop-color:#000000;opacity:1;stop-opacity:1"
+     style="display:none"
      d="M 303,319.03086 V 313"
-     id="path1-2-9" />
+id="path1-2-9" />
   <path
-     style="fill:none;stroke:#2a6f9b;stroke-width:2.4;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1;font-variation-settings:normal;opacity:1;vector-effect:none;fill-opacity:1;stroke-miterlimit:4;stroke-dasharray:none;stroke-dashoffset:0;-inkscape-stroke:none;stop-color:#000000;stop-opacity:1"
+     style="fill:none;stroke:#2a6f9b;stroke-width:2.4;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:0;font-variation-settings:normal;opacity:1;vector-effect:none;fill-opacity:1;stroke-miterlimit:4;stroke-dasharray:none;stroke-dashoffset:0;-inkscape-stroke:none;stop-color:#000000;stop-opacity:1"
      d="m 303.00869,276.93039 v 4.72688"
-     id="path2" />
+id="path2" />
   <g
      id="g2-6"
      transform="translate(320.66533,182.12996)">
@@ -662,5 +627,12 @@
        id="polygon19-7-5-2-9-6"
        transform="rotate(90,7.8658915,295.14281)"
        style="fill:#c45c12" />
+  </g>
+  <g id="mix">
+    <path d="M 300,220 V 236" fill="none" stroke="#c45c12" stroke-width="2.4"/>
+    <rect x="286" y="236" width="28" height="36" rx="2" fill="#e8d3b0" stroke="#8c3b14" stroke-width="1.6"/>
+    <path d="M 286,250 H 262 V 264" fill="none" stroke="#2a6f9b" stroke-width="2.4"/>
+    <path d="M 248,278 H 178" fill="none" stroke="#2a6f9b" stroke-width="2.4"/>
+    <text x="286" y="284" font-family="Liberation Sans, DejaVu Sans, sans-serif" font-size="11px" fill="#8c3b14">термостат</text>
   </g>
 </svg>
