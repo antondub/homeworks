@@ -90,6 +90,16 @@ globals:
     restore_value: yes
     initial_value: "0.95"
 
+  - id: g_drop_k
+    type: float
+    restore_value: yes
+    initial_value: "2.2"
+
+  - id: g_drop_b
+    type: float
+    restore_value: yes
+    initial_value: "2.0"
+
   - id: g_m4
     type: float
     restore_value: yes
@@ -230,7 +240,7 @@ sensor:
             float dT_ref = (tT - t1) * (0.18f + 0.12f * kv);
             if (dT_ref < 1.0f) dT_ref = 1.0f;
             float dT_act = 0;
-            if (!isnan(tD)) dT_act = tT - tD;
+            if (!isnan(tD)) dT_act = (tT - tD) * id(g_drop_k) + id(g_drop_b);
             if (dT_act < 0) dT_act = 0;
             float xr = dT_act / dT_ref;
             if (xr < 0.2f) xr = 0.2f;
@@ -557,6 +567,33 @@ number:
     set_action:
       - globals.set:
           id: g_heat_k
+          value: !lambda return x;
+
+  - platform: template
+    name: "Drop Gain"
+    id: val_drop_k
+    mode: box
+    min_value: 0
+    max_value: 5
+    step: 0.01
+    lambda: return id(g_drop_k);
+    set_action:
+      - globals.set:
+          id: g_drop_k
+          value: !lambda return x;
+
+  - platform: template
+    name: "Drop Shift"
+    id: val_drop_b
+    mode: box
+    unit_of_measurement: "°C"
+    min_value: -30
+    max_value: 30
+    step: 0.1
+    lambda: return id(g_drop_b);
+    set_action:
+      - globals.set:
+          id: g_drop_b
           value: !lambda return x;
 
   - platform: template
