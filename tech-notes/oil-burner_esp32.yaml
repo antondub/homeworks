@@ -1,12 +1,24 @@
 esphome:
   name: oilburner
   friendly_name: OilBurner
+  platformio_options:
+    build_flags:
+      - "-include driver/uart.h"
   on_boot:
     priority: -100
     then:
       - lambda: |-
+          id(out_air).set_level(1000.0f / 20000.0f);
+          id(out_pump).set_level(1000.0f / 20000.0f);
+          ESP_LOGI("cmd", "arm");
+      - switch.turn_on: esc_power
+      - delay: 2s
+      - lambda: |-
           id(out_air).set_level(id(air_us).state / 20000.0f);
-          id(out_pump).set_level(id(pump_us).state / 20000.0f);
+          if (id(pin18).state)
+            id(out_pump).set_level(id(pump_button_us) / 20000.0f);
+          else
+            id(out_pump).set_level(id(pump_us).state / 20000.0f);
 
 esp32:
   board: esp32dev
@@ -42,6 +54,74 @@ spi:
   mosi_pin: GPIO13
   clk_pin: GPIO14
 
+globals:
+  - id: pump_button_us
+    type: int
+    restore_value: no
+    initial_value: '1500'
+
+interval:
+  - interval: 20ms
+    then:
+      - lambda: |-
+          static std::string buf;
+          static int8_t src = 0;
+          uint8_t raw[32];
+          int n = 0;
+          if (src != 2) {
+            n = uart_read_bytes(UART_NUM_0, raw, sizeof(raw), 0);
+            if (n < 0)
+              src = 2;
+          }
+          if (src == 2) {
+            n = 0;
+            while (n < (int) sizeof(raw) && Serial.available())
+              raw[n++] = Serial.read();
+          }
+          for (int i = 0; n > 0 && i < n; i++) {
+            char c = raw[i];
+            if (c == '\n' || c == '\r') {
+              if (buf == "help") {
+                ESP_LOGI("cmd", "air 1000..2000");
+                ESP_LOGI("cmd", "pump 1000..2000");
+                ESP_LOGI("cmd", "power on|off");
+                ESP_LOGI("cmd", "cal");
+                ESP_LOGI("cmd", "?");
+                ESP_LOGI("cmd", "help");
+              } else if (buf == "?") {
+                ESP_LOGI("cmd", "air %.0f pump %.0f btn %d power %s coolant %.1f flame %.3f",
+                         id(air_us).state, id(pump_us).state, (int) id(pump_button_us),
+                         id(esc_power).state ? "on" : "off",
+                         id(coolant_t).state, id(flame_v).state);
+              } else if (buf == "cal") {
+                id(esc_cal).execute();
+              } else if (buf == "power on") {
+                id(esc_power).turn_on();
+                ESP_LOGI("cmd", "power on");
+              } else if (buf == "power off") {
+                id(esc_power).turn_off();
+                ESP_LOGI("cmd", "power off");
+              } else if (buf.rfind("air ", 0) == 0) {
+                int us = atoi(buf.c_str() + 4);
+                if (us < 1000) us = 1000;
+                if (us > 2000) us = 2000;
+                id(air_us).make_call().set_value(us).perform();
+                ESP_LOGI("cmd", "air %d", us);
+              } else if (buf.rfind("pump ", 0) == 0) {
+                int us = atoi(buf.c_str() + 5);
+                if (us < 1000) us = 1000;
+                if (us > 2000) us = 2000;
+                id(pump_us).make_call().set_value(us).perform();
+                ESP_LOGI("cmd", "pump %d", us);
+              } else if (!buf.empty()) {
+                ESP_LOGI("cmd", "unknown");
+              }
+              buf.clear();
+            } else if (buf.size() < 32) {
+              buf.push_back(c);
+            }
+          }
+
 output:
   - platform: ledc
     id: out_air
@@ -58,6 +138,36 @@ switch:
     id: esc_power
     pin: GPIO23
     restore_mode: ALWAYS_OFF
+
+button:
+  - platform: template
+    name: "ESC cal"
+    on_press:
+      then:
+        - script.execute: esc_cal
+
+script:
+  - id: esc_cal
+    mode: single
+    then:
+      - lambda: |-
+          id(out_air).set_level(2000.0f / 20000.0f);
+          id(out_pump).set_level(2000.0f / 20000.0f);
+          ESP_LOGI("cmd", "cal max");
+      - switch.turn_on: esc_power
+      - delay: 2s
+      - lambda: |-
+          id(out_air).set_level(1000.0f / 20000.0f);
+          id(out_pump).set_level(1000.0f / 20000.0f);
+          ESP_LOGI("cmd", "cal min");
+      - delay: 5s
+      - lambda: |-
+          id(out_air).set_level(id(air_us).state / 20000.0f);
+          if (id(pin18).state)
+            id(out_pump).set_level(id(pump_button_us) / 20000.0f);
+          else
+            id(out_pump).set_level(id(pump_us).state / 20000.0f);
+          ESP_LOGI("cmd", "cal done");
 
 binary_sensor:
   - platform: gpio
@@ -82,6 +192,7 @@ binary_sensor:
       - delayed_on: 40ms
   - platform: gpio
     name: "Pin 18"
+    id: pin18
     pin:
       number: GPIO18
       inverted: true
@@ -90,6 +201,12 @@ binary_sensor:
         pullup: true
     filters:
       - delayed_on: 40ms
+    on_press:
+      then:
+        - lambda: 'id(out_pump).set_level(id(pump_button_us) / 20000.0f);'
+    on_release:
+      then:
+        - lambda: 'id(out_pump).set_level(id(pump_us).state / 20000.0f);'
 
 sensor:
   - platform: adc
@@ -97,7 +214,7 @@ sensor:
     name: "Flame"
     pin: GPIO33
     attenuation: 11db
-    update_interval: 0.5s
+    update_interval: 1s
     unit_of_measurement: "V"
     accuracy_decimals: 3
     device_class: voltage
@@ -107,7 +224,7 @@ sensor:
     id: coolant_t
     name: "Coolant"
     cs_pin: GPIO27
-    update_interval: 1s
+    update_interval: 5s
     unit_of_measurement: "°C"
     accuracy_decimals: 1
     device_class: temperature
@@ -141,4 +258,6 @@ number:
     unit_of_measurement: "µs"
     on_value:
       then:
-        - lambda: 'id(out_pump).set_level(x / 20000.0f);'
+        - lambda: |-
+            if (!id(pin18).state)
+              id(out_pump).set_level(x / 20000.0f);
