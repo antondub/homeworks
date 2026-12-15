@@ -5716,7 +5716,7 @@ text { font-family: DejaVu Sans, Liberation Sans, sans-serif; fill: #241c16; }
      class="sm"
      x="848"
      y="168"
-     id="text709">GPIO23, высокий = вкл</text>
+     id="text709">GPIO4, 1 = силовое выкл</text>
   <text
      class="sm"
      x="848"
