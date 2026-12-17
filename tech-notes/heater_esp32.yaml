@@ -1,9 +1,10 @@
 esphome:
   name: heatingold
   friendly_name: heatingOld
-  platform: ESP8266
+
+esp8266:
   board: nodemcuv2
-  esp8266_restore_from_flash: yes
+  restore_from_flash: yes
 
 logger:
 
