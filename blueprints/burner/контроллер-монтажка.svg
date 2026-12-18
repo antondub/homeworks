@@ -5656,7 +5656,7 @@ text { font-family: DejaVu Sans, Liberation Sans, sans-serif; fill: #241c16; }
      class="sm"
      x="28"
      y="270"
-     id="text703">100 кОм на GND</text>
+     id="text703">подтяжка к 0 в чипе</text>
   <rect
      x="16"
      y="370"
@@ -5766,7 +5766,7 @@ text { font-family: DejaVu Sans, Liberation Sans, sans-serif; fill: #241c16; }
      class="sm"
      x="848"
      y="326"
-     id="text715">прямой выход, пусто</text>
+     id="text715">светодиод режима</text>
   <g
      fill="none"
      stroke="#5c544c"
@@ -5828,7 +5828,7 @@ text { font-family: DejaVu Sans, Liberation Sans, sans-serif; fill: #241c16; }
      class="sm"
      x="32"
      y="618"
-     id="text725">Ключ рвёт плюс обоих ESC. Земля общая. Каналы 3 и 4 пустые. GPIO22 свободен.</text>
+     id="text725">Ключ рвёт плюс обоих ESC. Земля общая. Каналы 3 и 4 пустые. GPIO22 — светодиод режима.</text>
   <path
      style="fill:none;stroke:#000000;stroke-width:0.999998px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1"
      d="m 619.28849,30.855569 h -58.54646 v 15.0322"

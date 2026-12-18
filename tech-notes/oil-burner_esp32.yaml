@@ -1,9 +1,8 @@
 esphome:
   name: oilburner
   friendly_name: OilBurner
-  platformio_options:
-    build_flags:
-      - "-include driver/uart.h"
+  includes:
+    - oilburner_uart.h
   on_boot:
     priority: -100
     then:
@@ -14,6 +13,8 @@ esphome:
       - switch.turn_on: esc_power
       - delay: 2s
       - lambda: |-
+          if (id(cal_run) || id(burn_run) || id(air_wait))
+            return;
           id(out_air).set_level(id(air_us).state / 20000.0f);
           if (id(pin18).state)
             id(out_pump).set_level(id(pump_button_us) / 20000.0f);
@@ -48,17 +49,65 @@ wifi:
     password: !secret wifi_password
 
   use_address: 192.168.31.112
+
 web_server:
   port: 80
   version: 3
   local: true
 
 spi:
-  miso_pin: GPIO12
+  miso_pin:
+    number: GPIO12
+    ignore_strapping_warning: true
   mosi_pin: GPIO13
   clk_pin: GPIO14
 
 globals:
+  - id: cal_run
+    type: bool
+    restore_value: no
+    initial_value: "false"
+
+  - id: burn_run
+    type: bool
+    restore_value: no
+    initial_value: "false"
+
+  - id: air_wait
+    type: bool
+    restore_value: no
+    initial_value: "false"
+
+  - id: burn_mode
+    type: int
+    restore_value: no
+    initial_value: "0"
+
+  - id: phase_t0
+    type: int
+    restore_value: no
+    initial_value: "0"
+
+  - id: flame_hi
+    type: bool
+    restore_value: no
+    initial_value: "false"
+
+  - id: flame_latched
+    type: bool
+    restore_value: no
+    initial_value: "false"
+
+  - id: gap_wait
+    type: bool
+    restore_value: no
+    initial_value: "false"
+
+  - id: led_on
+    type: bool
+    restore_value: no
+    initial_value: "false"
+
   - id: pump_button_us
     type: int
     restore_value: no
@@ -98,7 +147,8 @@ interval:
                          id(esc_power).state ? "on" : "off",
                          id(coolant_t).state, id(flame_v).state);
               } else if (buf == "cal") {
-                id(esc_cal).execute();
+                if (!id(burn_run) && !id(air_wait))
+                  id(esc_cal).execute();
               } else if (buf == "power on") {
                 id(esc_power).turn_on();
                 ESP_LOGI("cmd", "power on");
@@ -126,6 +176,77 @@ interval:
             }
           }
 
+  - interval: 1s
+    then:
+      - lambda: |-
+          if (!id(burn_run) || id(cal_run))
+            return;
+          uint32_t now = millis();
+          uint32_t dt = now - (uint32_t) id(phase_t0);
+          int mode = id(burn_mode);
+          float target = id(coolant_target).state;
+          bool cool_ok = !isnan(id(coolant_t).state);
+          bool hot = cool_ok && id(coolant_t).state >= target;
+          if (mode == 3)
+            id(out_air).set_level(id(air_force_us).state / 20000.0f);
+          else
+            id(out_air).set_level(id(air_min_us).state / 20000.0f);
+          if (mode == 1 && dt >= (uint32_t) id(ignition_min).state * 60000UL) {
+            id(burn_mode) = 2;
+            id(phase_t0) = (int) now;
+          } else if (mode == 2 && dt >= (uint32_t) id(warm_min).state * 60000UL) {
+            if (hot) {
+              id(burn_mode) = 4;
+              id(phase_t0) = (int) now;
+              id(gap_wait) = false;
+              id(flame_latched) = true;
+              id(out_air).set_level(id(air_min_us).state / 20000.0f);
+            } else if (!id(flame_hi)) {
+              id(burn_mode) = 4;
+              id(phase_t0) = (int) now;
+              id(gap_wait) = false;
+            } else {
+              id(burn_mode) = 3;
+              id(phase_t0) = (int) now;
+              id(gap_wait) = false;
+              id(flame_latched) = true;
+              id(out_air).set_level(id(air_force_us).state / 20000.0f);
+            }
+          } else if (mode == 3 && (hot || dt >= (uint32_t) id(force_min).state * 60000UL)) {
+            id(gap_wait) = !hot;
+            id(burn_mode) = 4;
+            id(phase_t0) = (int) now;
+            id(flame_latched) = true;
+            id(out_air).set_level(id(air_min_us).state / 20000.0f);
+          } else if (mode == 4 && id(gap_wait) && dt >= (uint32_t) id(force_gap_min).state * 60000UL) {
+            id(gap_wait) = false;
+            if (cool_ok && id(coolant_t).state < target && id(flame_v).state >= id(flame_th).state) {
+              id(burn_mode) = 3;
+              id(phase_t0) = (int) now;
+              id(flame_latched) = true;
+              id(out_air).set_level(id(air_force_us).state / 20000.0f);
+            }
+          } else if (mode == 4 && !id(gap_wait) && id(flame_latched) && cool_ok &&
+                     id(coolant_t).state < target - id(coolant_drop).state &&
+                     id(flame_v).state >= id(flame_th).state) {
+            id(burn_mode) = 3;
+            id(phase_t0) = (int) now;
+            id(out_air).set_level(id(air_force_us).state / 20000.0f);
+          }
+
+  - interval: 500ms
+    then:
+      - lambda: |-
+          if (id(burn_mode) == 1) {
+            id(led_on) = !id(led_on);
+            if (id(led_on)) id(mode_led).turn_on();
+            else id(mode_led).turn_off();
+          } else if (id(burn_mode) >= 2) {
+            id(mode_led).turn_on();
+          } else {
+            id(mode_led).turn_off();
+          }
+
 output:
   - platform: ledc
     id: out_air
@@ -145,39 +266,89 @@ switch:
       inverted: false
     restore_mode: ALWAYS_OFF
 
+  - platform: gpio
+    name: "Mode LED"
+    id: mode_led
+    pin: GPIO22
+    internal: true
+    restore_mode: ALWAYS_OFF
+
 button:
   - platform: template
     name: "ESC cal"
     on_press:
       then:
-        - script.execute: esc_cal
+        - if:
+            condition:
+              lambda: return !id(burn_run) && !id(air_wait);
+            then:
+              - script.execute: esc_cal
 
 script:
   - id: esc_cal
-    mode: single
+    mode: restart
     then:
+      - lambda: |-
+          id(cal_run) = true;
+          ESP_LOGI("cmd", "cal off");
+      - switch.turn_off: esc_power
+      - delay: 1s
       - lambda: |-
           id(out_air).set_level(2000.0f / 20000.0f);
           id(out_pump).set_level(2000.0f / 20000.0f);
           ESP_LOGI("cmd", "cal max");
+      - delay: 200ms
       - switch.turn_on: esc_power
       - delay: 2s
       - lambda: |-
           id(out_air).set_level(1000.0f / 20000.0f);
           id(out_pump).set_level(1000.0f / 20000.0f);
           ESP_LOGI("cmd", "cal min");
-      - delay: 5s
+      - delay: 3s
       - lambda: |-
+          if (!id(cal_run))
+            return;
           id(out_air).set_level(id(air_us).state / 20000.0f);
           if (id(pin18).state)
             id(out_pump).set_level(id(pump_button_us) / 20000.0f);
           else
             id(out_pump).set_level(id(pump_us).state / 20000.0f);
+          id(cal_run) = false;
           ESP_LOGI("cmd", "cal done");
+
+  - id: pump_pulse
+    mode: restart
+    then:
+      - while:
+          condition:
+            lambda: return id(burn_run);
+          then:
+            - lambda: |-
+                float us = id(burn_mode) == 3 ? id(pump_force_us).state : id(pump_pulse_us).state;
+                id(out_pump).set_level(us / 20000.0f);
+            - delay: !lambda |-
+                float on = id(burn_mode) == 3 ? id(pump_force_on_ms).state : id(pump_on_ms).state;
+                int ms = (int) on;
+                if (ms < 20) ms = 20;
+                return ms;
+            - lambda: |-
+                if (id(burn_run))
+                  id(out_pump).set_level(1000.0f / 20000.0f);
+            - delay: !lambda |-
+                float hz = id(burn_mode) == 3 ? id(pump_force_hz).state : id(pump_hz).state;
+                float on = id(burn_mode) == 3 ? id(pump_force_on_ms).state : id(pump_on_ms).state;
+                if (hz < 0.5f) hz = 0.5f;
+                int period = (int) (1000.0f / hz);
+                int on_ms = (int) on;
+                if (on_ms < 20) on_ms = 20;
+                int off = period - on_ms;
+                if (off < 20) off = 20;
+                return off;
 
 binary_sensor:
   - platform: gpio
     name: "Ignition"
+    id: ignition
     pin:
       number: GPIO19
       inverted: true
@@ -186,8 +357,26 @@ binary_sensor:
         pullup: true
     filters:
       - delayed_on: 40ms
+    on_press:
+      then:
+        - if:
+            condition:
+              lambda: return !id(cal_run);
+            then:
+              - lambda: |-
+                  id(air_wait) = false;
+                  id(burn_run) = true;
+                  id(burn_mode) = 1;
+                  id(phase_t0) = (int) millis();
+                  id(flame_hi) = false;
+                  id(flame_latched) = false;
+                  id(gap_wait) = false;
+                  id(esc_power).turn_on();
+                  id(out_air).set_level(id(air_min_us).state / 20000.0f);
+              - script.execute: pump_pulse
   - platform: gpio
     name: "Stop"
+    id: stop_btn
     pin:
       number: GPIO21
       inverted: true
@@ -196,6 +385,23 @@ binary_sensor:
         pullup: true
     filters:
       - delayed_on: 40ms
+    on_press:
+      then:
+        - lambda: |-
+            id(burn_run) = false;
+            id(burn_mode) = 0;
+            id(gap_wait) = false;
+            id(flame_latched) = false;
+            id(mode_led).turn_off();
+        - script.stop: pump_pulse
+        - lambda: |-
+            id(out_pump).set_level(1000.0f / 20000.0f);
+            if (!isnan(id(flame_v).state) && id(flame_v).state < id(flame_th).state) {
+              id(air_wait) = false;
+              id(out_air).set_level(1000.0f / 20000.0f);
+            } else {
+              id(air_wait) = true;
+            }
   - platform: gpio
     name: "Pump"
     id: pin18
@@ -209,22 +415,49 @@ binary_sensor:
       - delayed_on: 40ms
     on_press:
       then:
-        - lambda: 'id(out_pump).set_level(id(pump_button_us) / 20000.0f);'
+        - lambda: |-
+            if (!id(cal_run) && !id(burn_run))
+              id(out_pump).set_level(id(pump_button_us) / 20000.0f);
     on_release:
       then:
-        - lambda: 'id(out_pump).set_level(id(pump_us).state / 20000.0f);'
+        - lambda: |-
+            if (!id(cal_run) && !id(burn_run))
+              id(out_pump).set_level(id(pump_us).state / 20000.0f);
 
 sensor:
   - platform: adc
     id: flame_v
     name: "Flame"
-    pin: GPIO33
+    pin:
+      number: GPIO33
+      mode:
+        input: true
+        pulldown: true
     attenuation: 12db
     update_interval: 1s
     unit_of_measurement: "V"
     accuracy_decimals: 3
     device_class: voltage
     state_class: measurement
+    on_value:
+      then:
+        - lambda: |-
+            if (id(burn_run) && x >= id(flame_th).state)
+              id(flame_hi) = true;
+            if (id(flame_latched) && x < id(flame_th).state) {
+              id(burn_run) = false;
+              id(burn_mode) = 0;
+              id(gap_wait) = false;
+              id(flame_latched) = false;
+              id(air_wait) = false;
+              id(pump_pulse).stop();
+              id(out_pump).set_level(1000.0f / 20000.0f);
+              id(out_air).set_level(1000.0f / 20000.0f);
+              id(mode_led).turn_off();
+            } else if (id(air_wait) && x < id(flame_th).state) {
+              id(air_wait) = false;
+              id(out_air).set_level(1000.0f / 20000.0f);
+            }
 
   - platform: max6675
     id: coolant_t
@@ -250,7 +483,9 @@ number:
     unit_of_measurement: "µs"
     on_value:
       then:
-        - lambda: 'id(out_air).set_level(x / 20000.0f);'
+        - lambda: |-
+            if (!id(cal_run) && !id(burn_run) && !id(air_wait))
+              id(out_air).set_level(x / 20000.0f);
   - platform: template
     id: pump_us
     name: "ESC pump us"
@@ -265,5 +500,185 @@ number:
     on_value:
       then:
         - lambda: |-
-            if (!id(pin18).state)
+            if (!id(cal_run) && !id(burn_run) && !id(pin18).state)
               id(out_pump).set_level(x / 20000.0f);
+
+  - platform: template
+    id: flame_th
+    name: "Flame threshold"
+    min_value: 0
+    max_value: 2
+    step: 0.01
+    initial_value: 0.5
+    restore_value: true
+    optimistic: true
+    mode: BOX
+    unit_of_measurement: "V"
+
+  - platform: template
+    id: air_min_us
+    name: "Air min us"
+    min_value: 1000
+    max_value: 2000
+    step: 10
+    initial_value: 1200
+    restore_value: true
+    optimistic: true
+    mode: BOX
+    unit_of_measurement: "µs"
+
+  - platform: template
+    id: pump_pulse_us
+    name: "Pump pulse us"
+    min_value: 1000
+    max_value: 2000
+    step: 10
+    initial_value: 1100
+    restore_value: true
+    optimistic: true
+    mode: BOX
+    unit_of_measurement: "µs"
+
+  - platform: template
+    id: pump_hz
+    name: "Pump Hz"
+    min_value: 1
+    max_value: 10
+    step: 1
+    initial_value: 2
+    restore_value: true
+    optimistic: true
+    mode: BOX
+    unit_of_measurement: "Hz"
+
+  - platform: template
+    id: pump_on_ms
+    name: "Pump on ms"
+    min_value: 20
+    max_value: 400
+    step: 10
+    initial_value: 100
+    restore_value: true
+    optimistic: true
+    mode: BOX
+    unit_of_measurement: "ms"
+
+  - platform: template
+    id: ignition_min
+    name: "Ignition time"
+    min_value: 0
+    max_value: 30
+    step: 1
+    initial_value: 1
+    restore_value: true
+    optimistic: true
+    mode: BOX
+    unit_of_measurement: "min"
+
+  - platform: template
+    id: warm_min
+    name: "Warm time"
+    min_value: 0
+    max_value: 60
+    step: 1
+    initial_value: 5
+    restore_value: true
+    optimistic: true
+    mode: BOX
+    unit_of_measurement: "min"
+
+  - platform: template
+    id: force_min
+    name: "Force time"
+    min_value: 1
+    max_value: 60
+    step: 1
+    initial_value: 10
+    restore_value: true
+    optimistic: true
+    mode: BOX
+    unit_of_measurement: "min"
+
+  - platform: template
+    id: force_gap_min
+    name: "Force gap"
+    min_value: 0
+    max_value: 30
+    step: 1
+    initial_value: 1
+    restore_value: true
+    optimistic: true
+    mode: BOX
+    unit_of_measurement: "min"
+
+  - platform: template
+    id: coolant_target
+    name: "Coolant target"
+    min_value: 0
+    max_value: 120
+    step: 1
+    initial_value: 80
+    restore_value: true
+    optimistic: true
+    mode: BOX
+    unit_of_measurement: "°C"
+
+  - platform: template
+    id: coolant_drop
+    name: "Coolant drop"
+    min_value: 1
+    max_value: 40
+    step: 1
+    initial_value: 5
+    restore_value: true
+    optimistic: true
+    mode: BOX
+    unit_of_measurement: "°C"
+
+  - platform: template
+    id: air_force_us
+    name: "Air force us"
+    min_value: 1000
+    max_value: 2000
+    step: 10
+    initial_value: 1500
+    restore_value: true
+    optimistic: true
+    mode: BOX
+    unit_of_measurement: "µs"
+
+  - platform: template
+    id: pump_force_us
+    name: "Pump force us"
+    min_value: 1000
+    max_value: 2000
+    step: 10
+    initial_value: 1100
+    restore_value: true
+    optimistic: true
+    mode: BOX
+    unit_of_measurement: "µs"
+
+  - platform: template
+    id: pump_force_hz
+    name: "Pump force Hz"
+    min_value: 1
+    max_value: 10
+    step: 1
+    initial_value: 2
+    restore_value: true
+    optimistic: true
+    mode: BOX
+    unit_of_measurement: "Hz"
+
+  - platform: template
+    id: pump_force_on_ms
+    name: "Pump force on ms"
+    min_value: 20
+    max_value: 400
+    step: 10
+    initial_value: 100
+    restore_value: true
+    optimistic: true
+    mode: BOX
+    unit_of_measurement: "ms"
